@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Oscar Gitel 2026</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(160deg, #002b4d 0%, #004071 60%, #001f38 100%);
+      color: #f4f6f8;
+    }
+    .font-oscar { font-family: 'Cinzel', serif; }
+    .gitel-btn {
+      background: linear-gradient(135deg, #e87722 0%, #f58c38 100%);
+    }
+    .gitel-btn:hover {
+      background: linear-gradient(135deg, #d46515 0%, #e87722 100%);
+    }
+    select {
+      appearance: none;
+      background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e87722' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+      background-repeat: no-repeat;
+      background-position: right 0.9rem center;
+      background-size: 1.1em;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center p-4 pb-16">
+
+  <!-- Cabeçalho com Logo Gitel -->
+  <header class="text-center my-6 max-w-md w-full">
+    <div class="inline-block bg-[#f4f6f8] rounded-2xl p-2 shadow-xl mb-4 border-2 border-[#e87722]/70">
+      <img src="logo-gitel.png" alt="Gitel telecom" class="h-20 w-auto object-contain rounded-xl" />
+    </div>
+    <h1 class="font-oscar text-3xl font-extrabold tracking-wider text-white uppercase">
+      Oscar <span class="text-[#e87722]">Gitel</span>
+    </h1>
+    <p class="text-sky-200/80 text-sm mt-1">Confraternização • 19 de Dezembro</p>
+  </header>
+
+  <!-- Tela de Carregamento -->
+  <div id="loading-screen" class="text-center py-12 text-sky-200">
+    Carregando cédula de votação...
+  </div>
+
+  <!-- Tela de Votação Encerrada -->
+  <div id="closed-screen" class="hidden max-w-md w-full bg-[#002847]/90 border border-sky-700/50 rounded-2xl p-8 text-center shadow-2xl">
+    <div class="text-5xl mb-4">🔒</div>
+    <h2 class="font-oscar text-2xl font-bold text-[#e87722] mb-2">Votação Encerrada</h2>
+    <p class="text-sky-100/80 text-sm">As urnas já foram fechadas! Acompanhe a revelação dos vencedores no telão.</p>
+  </div>
+
+  <!-- Tela de Voto Já Computado -->
+  <div id="voted-screen" class="hidden max-w-md w-full bg-[#002847]/90 border border-[#e87722]/60 rounded-2xl p-8 text-center shadow-2xl">
+    <div class="text-5xl mb-4">✨</div>
+    <h2 class="font-oscar text-2xl font-bold text-[#e87722] mb-2">Voto Confirmado!</h2>
+    <p class="text-sky-100 text-sm">Seus votos foram registrados com sucesso. Lembre-se: guarde segredo até a hora da premiação!</p>
+  </div>
+
+  <!-- Formulário de Votação -->
+  <form id="voting-form" class="hidden max-w-md w-full space-y-8">
+    <div id="categories-container" class="space-y-8"></div>
+
+    <div class="pt-2">
+      <button type="submit" id="submit-btn" class="w-full gitel-btn text-white font-bold py-4 rounded-xl text-lg shadow-lg shadow-orange-950/50 active:scale-[0.99] transition">
+        Confirmar Meus Votos
+      </button>
+    </div>
+  </form>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, push, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyALlkXl9F0OUQvd94Bd5KytCx_7btBA8",
+      authDomain: "confrad-19.firebaseapp.com",
+      databaseURL: "https://confrad-19-default-rtdb.firebaseio.com",
+      projectId: "confrad-19",
+      storageBucket: "confrad-19.firebasestorage.app",
+      messagingSenderId: "875396034724",
+      appId: "1:875396034724:web:88f2d8ca780f78391b63"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    // Lista oficial em ordem alfabética (29 participantes)
+    const PARTICIPANTES = [
+      "Alex",
+      "Alexsandro Jales",
+      "Alexsandro Lopes",
+      "Allisson",
+      "Ceiça",
+      "Clefferson",
+      "Daniel",
+      "Doughlas",
+      "Edilson",
+      "Fausto",
+      "Gildo",
+      "Gilza",
+      "Giovani",
+      "Gustavo",
+      "Icaro",
+      "João",
+      "Junior",
+      "Lara",
+      "Levi",
+      "Luis",
+      "Marcão",
+      "Maycon",
+      "Nonato",
+      "Patrick",
+      "Paulo",
+      "Renusa",
+      "Tarcisio",
+      "Vaval",
+      "Wellington"
+    ];
+
+    // 2 blocos com 5 categorias cada (10 premiações)
+    const BLOCOS = [
+      {
+        icone: "😂",
+        tituloBloco: "Engraçadas do Dia a Dia",
+        subtitulo: "05 Premiações",
+        categorias: [
+          {
+            id: "mestre_atrasos",
+            titulo: "⏰ Mestre dos Atrasos",
+            descricao: "Quem sempre chega por último ou deixa tudo para cima da hora."
+          },
+          {
+            id: "rei_rainha_drama",
+            titulo: "🎭 Rei ou Rainha do Drama",
+            descricao: "Quem transforma qualquer perrengue em novela."
+          },
+          {
+            id: "topa_tudo",
+            titulo: "🚀 Topa Tudo",
+            descricao: "Quem nunca recusa um rolê ou desafio de última hora."
+          },
+          {
+            id: "contador_piadas",
+            titulo: "🤣 Maior Contador de Piadas",
+            descricao: "Quem garante as risadas (ou os trocadilhos) do grupo."
+          },
+          {
+            id: "fofoqueiro_oficial",
+            titulo: "👀 O Fofoqueiro(a) Antenado(a) Oficial",
+            descricao: "Quem sabe de tudo antes de todo mundo."
+          }
+        ]
+      },
+      {
+        icone: "✨",
+        tituloBloco: "Bem Viver",
+        subtitulo: "05 Premiações",
+        categorias: [
+          {
+            id: "mais_estiloso",
+            titulo: "😎 Mais Estiloso(a)",
+            descricao: "Quem sempre capricha no visual."
+          },
+          {
+            id: "mais_sorridente",
+            titulo: "😁 Mais Sorridente(a)",
+            descricao: "Que sempre está sorrindo para qualquer coisa."
+          },
+          {
+            id: "mais_prestativo",
+            titulo: "🤝 Mais Prestativo(a)",
+            descricao: "Que gosta de ajudar sempre, não importa o momento."
+          },
+          {
+            id: "coracao_grande",
+            titulo: "❤️ O(a) Coração Grande",
+            descricao: "Que mais traz harmonia para todos nas equipes."
+          },
+          {
+            id: "playlist_ambulante",
+            titulo: "🎵 Playlist Ambulante",
+            descricao: "Quem assume o som e dita o clima da festa."
+          }
+        ]
+      }
+    ];
+
+    const STORAGE_KEY = "oscar_confrad_19_sessao_votada";
+    let sessaoAtual = "padrao";
+
+    const loadingScreen = document.getElementById("loading-screen");
+    const closedScreen = document.getElementById("closed-screen");
+    const votedScreen = document.getElementById("voted-screen");
+    const votingForm = document.getElementById("voting-form");
+    const categoriesContainer = document.getElementById("categories-container");
+
+    let optionsHtml = "";
+    for (const nome of PARTICIPANTES) {
+      optionsHtml += '<option value="' + nome + '" class="bg-[#002847] text-white">' + nome + '</option>';
+    }
+
+    function renderForm() {
+      let html = "";
+      for (const bloco of BLOCOS) {
+        html += '<section class="space-y-4">';
+        html += '<div class="border-b-2 border-[#e87722]/60 pb-2 flex items-baseline justify-between gap-2">';
+        html += '<h2 class="font-oscar text-lg font-bold text-white uppercase flex items-center gap-2">';
+        html += '<span>' + bloco.icone + '</span>';
+        html += '<span>' + bloco.tituloBloco + '</span>';
+        html += '</h2>';
+        html += '<span class="text-xs text-sky-200/70 whitespace-nowrap">' + bloco.subtitulo + '</span>';
+        html += '</div>';
+        html += '<div class="space-y-4">';
+
+        for (const cat of bloco.categorias) {
+          html += '<div class="bg-[#002847]/85 border border-sky-700/40 rounded-2xl p-4 shadow-lg">';
+          html += '<label for="' + cat.id + '" class="block text-base font-bold text-[#e87722]">' + cat.titulo + '</label>';
+          html += '<p class="text-xs text-sky-100/75 mb-3">' + cat.descricao + '</p>';
+          html += '<select id="' + cat.id + '" name="' + cat.id + '" required class="w-full p-3.5 pr-10 rounded-xl border border-sky-600/50 bg-[#001d35] text-white text-sm focus:outline-none focus:border-[#e87722] transition">';
+          html += '<option value="" disabled selected>Selecione um colega...</option>';
+          html += optionsHtml;
+          html += '</select>';
+          html += '</div>';
+        }
+
+        html += '</div></section>';
+      }
+      categoriesContainer.innerHTML = html;
+    }
+
+    renderForm();
+
+    // Monitora config (status aberta/fechada + ID da sessão/reset)
+    const configRef = ref(db, "config");
+    onValue(configRef, (snapshot) => {
+      loadingScreen.classList.add("hidden");
+      const config = snapshot.val() || {};
+      const aberta = config.votacaoAberta !== false;
+      sessaoAtual = String(config.sessaoId || "padrao");
+
+      if (!aberta) {
+        votingForm.classList.add("hidden");
+        votedScreen.classList.add("hidden");
+        closedScreen.classList.remove("hidden");
+        return;
+      }
+
+      closedScreen.classList.add("hidden");
+
+      if (localStorage.getItem(STORAGE_KEY) === sessaoAtual) {
+        votingForm.classList.add("hidden");
+        votedScreen.classList.remove("hidden");
+      } else {
+        votedScreen.classList.add("hidden");
+        votingForm.classList.remove("hidden");
+      }
+    });
+
+    // Envia os votos
+    votingForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (localStorage.getItem(STORAGE_KEY) === sessaoAtual) return;
+
+      const btn = document.getElementById("submit-btn");
+      btn.disabled = true;
+      btn.textContent = "Registrando votos...";
+
+      const formData = new FormData(votingForm);
+      const escolhas = {};
+      BLOCOS.forEach(bloco => {
+        bloco.categorias.forEach(cat => {
+          escolhas[cat.id] = formData.get(cat.id);
+        });
+      });
+
+      try {
+        await push(ref(db, "votos"), {
+          escolhas,
+          timestamp: Date.now()
+        });
+
+        localStorage.setItem(STORAGE_KEY, sessaoAtual);
+        votingForm.reset();
+        votingForm.classList.add("hidden");
+        votedScreen.classList.remove("hidden");
+        btn.disabled = false;
+        btn.textContent = "Confirmar Meus Votos";
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } catch (err) {
+        alert("Erro ao enviar voto. Verifique sua conexão e tente novamente.");
+        btn.disabled = false;
+        btn.textContent = "Confirmar Meus Votos";
+      }
+    });
+  </script>
+</body>
+</html>
