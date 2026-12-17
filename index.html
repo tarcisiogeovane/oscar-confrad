@@ -28,6 +28,38 @@
     }
   </style>
 </head>
+<!-- Player de música flutuante -->
+<audio id="bg-music" loop>
+  <source src="musica.mp3" type="audio/mpeg">
+</audio>
+
+<button id="music-btn" type="button" class="fixed bottom-4 right-4 z-50 flex items-center gap-2 bg-[#002847]/95 border border-[#e87722] text-white text-xs font-bold px-3.5 py-2.5 rounded-full shadow-xl active:scale-95 transition">
+  <span id="music-icon">🎵</span>
+  <span id="music-text">Música</span>
+</button>
+
+<script>
+  const bgMusic = document.getElementById("bg-music");
+  const musicBtn = document.getElementById("music-btn");
+  const musicIcon = document.getElementById("music-icon");
+  const musicText = document.getElementById("music-text");
+  bgMusic.volume = 0.25; // Volume mais baixo (25%) para não incomodar
+
+  let tocando = false;
+
+  musicBtn.addEventListener("click", () => {
+    if (tocando) {
+      bgMusic.pause();
+      musicIcon.textContent = "🔇";
+      musicText.textContent = "Mutado";
+    } else {
+      bgMusic.play();
+      musicIcon.textContent = "🔊";
+      musicText.textContent = "Tocando";
+    }
+    tocando = !tocando;
+  });
+</script>
 <body class="min-h-screen flex flex-col items-center p-4 pb-16">
 
   <!-- Cabeçalho com Logo Gitel -->
