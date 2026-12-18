@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Apuração • Oscar Gitel 2026</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(160deg, #00203a 0%, #00355f 60%, #00182b 100%);
+      color: #f4f6f8;
+    }
+    .font-oscar { font-family: 'Cinzel', serif; }
+  </style>
+</head>
+
+<!-- Player de música flutuante -->
+<audio id="bg-music" loop>
+  <source src="musica.mp3" type="audio/mpeg">
+</audio>
+
+<button id="music-btn" type="button" class="fixed bottom-4 right-4 z-50 flex items-center gap-2 bg-[#002847]/95 border border-[#e87722] text-white text-xs font-bold px-3.5 py-2.5 rounded-full shadow-xl active:scale-95 transition">
+  <span id="music-icon">🎵</span>
+  <span id="music-text">Música</span>
+</button>
+
+<script>
+  const bgMusic = document.getElementById("bg-music");
+  const musicBtn = document.getElementById("music-btn");
+  const musicIcon = document.getElementById("music-icon");
+  const musicText = document.getElementById("music-text");
+  bgMusic.volume = 0.25; // Volume mais baixo (25%) para não incomodar
+
+  let tocando = false;
+
+  musicBtn.addEventListener("click", () => {
+    if (tocando) {
+      bgMusic.pause();
+      musicIcon.textContent = "🔇";
+      musicText.textContent = "Mutado";
+    } else {
+      bgMusic.play();
+      musicIcon.textContent = "🔊";
+      musicText.textContent = "Tocando";
+    }
+    tocando = !tocando;
+  });
+</script>
+<body class="min-h-screen p-6">
+
+  <!-- Tela de Login Admin -->
+  <div id="login-box" class="max-w-sm mx-auto mt-20 bg-[#002847] border border-sky-700/50 rounded-2xl p-6 text-center shadow-2xl">
+    <div class="inline-block bg-[#f4f6f8] rounded-xl p-1.5 mb-4">
+      <img src="logo-gitel.png" alt="Gitel telecom" class="h-14 w-auto object-contain rounded-lg" />
+    </div>
+    <h1 class="font-oscar text-2xl font-bold text-white mb-4">Painel de <span class="text-[#e87722]">Apuração</span></h1>
+    <input type="password" id="admin-pass" placeholder="Digite a senha do admin" class="w-full p-3 rounded-xl bg-[#001d35] border border-sky-700/60 text-center text-white mb-4 focus:outline-none focus:border-[#e87722]" />
+    <button id="login-btn" class="w-full bg-[#e87722] hover:bg-[#d46515] text-white font-bold py-3 rounded-xl transition">Entrar</button>
+  </div>
+
+  <!-- Dashboard Principal -->
+  <div id="dashboard" class="hidden max-w-6xl mx-auto">
+    <div class="flex flex-wrap items-center justify-between gap-4 border-b border-sky-700/50 pb-6 mb-8">
+      <div class="flex items-center gap-4">
+        <div class="bg-[#f4f6f8] rounded-xl p-1.5 hidden sm:block">
+          <img src="logo-gitel.png" alt="Gitel telecom" class="h-14 w-auto object-contain rounded-lg" />
+        </div>
+        <div>
+          <h1 class="font-oscar text-3xl font-extrabold text-white">🏆 Apuração <span class="text-[#e87722]">Gitel</span></h1>
+          <p class="text-sky-200/80 text-sm mt-1">Total de participantes que votaram: <strong id="total-votos" class="text-[#e87722] text-lg">0</strong></p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-3">
+        <button id="toggle-status-btn" class="px-5 py-2.5 rounded-xl font-bold text-sm transition bg-red-600 hover:bg-red-500 text-white">
+          Encerrar Votação
+        </button>
+        <button id="reset-votes-btn" class="px-4 py-2.5 rounded-xl font-semibold text-sm bg-[#001d35] hover:bg-sky-900 border border-sky-700/50 text-sky-200 transition">
+          Zerar Urna (Nova Rodada)
+        </button>
+      </div>
+    </div>
+
+    <!-- Blocos de Resultados -->
+    <div id="results-container" class="space-y-10"></div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, onValue, set, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyALlkXl9F0OUQvd94Bd5KytCx_7btBA8",
+      authDomain: "confrad-19.firebaseapp.com",
+      databaseURL: "https://confrad-19-default-rtdb.firebaseio.com",
+      projectId: "confrad-19",
+      storageBucket: "confrad-19.firebasestorage.app",
+      messagingSenderId: "875396034724",
+      appId: "1:875396034724:web:88f2d8ca780f78391b63"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const SENHA_ADMIN = "1912";
+
+    const BLOCOS = [
+      {
+        icone: "😂",
+        tituloBloco: "Engraçadas do Dia a Dia",
+        categorias: [
+          { id: "mestre_atrasos", titulo: "⏰ Mestre dos Atrasos" },
+          { id: "rei_rainha_drama", titulo: "🎭 Rei ou Rainha do Drama" },
+          { id: "topa_tudo", titulo: "🚀 Topa Tudo" },
+          { id: "contador_piadas", titulo: "🤣 Maior Contador de Piadas" },
+          { id: "fofoqueiro_oficial", titulo: "👀 O Fofoqueiro(a) Antenado(a) Oficial" }
+        ]
+      },
+      {
+        icone: "✨",
+        tituloBloco: "Bem Viver",
+        categorias: [
+          { id: "mais_estiloso", titulo: "😎 Mais Estiloso(a)" },
+          { id: "mais_sorridente", titulo: "😁 Mais Sorridente(a)" },
+          { id: "mais_prestativo", titulo: "🤝 Mais Prestativo(a)" },
+          { id: "coracao_grande", titulo: "❤️ O(a) Coração Grande" },
+          { id: "playlist_ambulante", titulo: "🎵 Playlist Ambulante" }
+        ]
+      }
+    ];
+
+    const revelados = {};
+    let votacaoAberta = true;
+    let todosVotos = [];
+
+    document.getElementById("login-btn").addEventListener("click", () => {
+      const val = document.getElementById("admin-pass").value;
+      if (val === SENHA_ADMIN) {
+        document.getElementById("login-box").classList.add("hidden");
+        document.getElementById("dashboard").classList.remove("hidden");
+      } else {
+        alert("Senha incorreta!");
+      }
+    });
+
+    const statusRef = ref(db, "config/votacaoAberta");
+    const toggleBtn = document.getElementById("toggle-status-btn");
+
+    onValue(statusRef, (snap) => {
+      votacaoAberta = snap.val() !== false;
+      if (votacaoAberta) {
+        toggleBtn.textContent = "🔒 Encerrar Votação";
+        toggleBtn.className = "px-5 py-2.5 rounded-xl font-bold text-sm transition bg-red-600 hover:bg-red-500 text-white";
+      } else {
+        toggleBtn.textContent = "🔓 Reabrir Votação";
+        toggleBtn.className = "px-5 py-2.5 rounded-xl font-bold text-sm transition bg-emerald-600 hover:bg-emerald-500 text-white";
+      }
+    });
+
+    toggleBtn.addEventListener("click", () => {
+      set(statusRef, !votacaoAberta);
+    });
+
+    document.getElementById("reset-votes-btn").addEventListener("click", async () => {
+      if (confirm("Tem certeza que deseja apagar TODOS os votos e liberar todos os aparelhos para votar novamente?")) {
+        await remove(ref(db, "votos"));
+        await set(ref(db, "config/sessaoId"), Date.now().toString());
+        alert("Urna zerada! Todos os navegadores foram liberados para a nova rodada.");
+      }
+    });
+
+    onValue(ref(db, "votos"), (snap) => {
+      const data = snap.val();
+      todosVotos = data ? Object.values(data) : [];
+      document.getElementById("total-votos").textContent = todosVotos.length;
+      renderResults();
+    });
+
+    window.revelarCategoria = (catId) => {
+      revelados[catId] = !revelados[catId];
+      renderResults();
+    };
+
+    function renderResults() {
+      const container = document.getElementById("results-container");
+      const total = todosVotos.length;
+      let html = "";
+
+      for (const bloco of BLOCOS) {
+        html += '<section>';
+        html += '<h2 class="font-oscar text-2xl font-bold text-white uppercase mb-4 border-b-2 border-[#e87722]/60 pb-2 flex items-center gap-2">';
+        html += '<span>' + bloco.icone + '</span><span>' + bloco.tituloBloco + '</span>';
+        html += '</h2>';
+        html += '<div class="grid grid-cols-1 md:grid-cols-2 gap-6">';
+
+        for (const cat of bloco.categorias) {
+          const contagem = {};
+          for (const v of todosVotos) {
+            const escolha = v.escolhas && v.escolhas[cat.id];
+            if (escolha) {
+              contagem[escolha] = (contagem[escolha] || 0) + 1;
+            }
+          }
+
+          const ranking = Object.entries(contagem).sort((a, b) => b[1] - a[1]);
+          const isRevealed = !!revelados[cat.id];
+
+          html += '<div class="bg-[#002847]/90 border ' + (isRevealed ? 'border-[#e87722]' : 'border-sky-700/40') + ' rounded-2xl p-6 shadow-xl flex flex-col justify-between">';
+          html += '<div>';
+          html += '<div class="flex items-center justify-between gap-2 mb-4">';
+          html += '<h3 class="text-lg font-bold text-[#e87722]">' + cat.titulo + '</h3>';
+          html += '<button onclick="revelarCategoria(\'' + cat.id + '\')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition ' + (isRevealed ? 'bg-[#001d35] text-sky-200 border border-sky-700/50' : 'bg-[#e87722] text-white hover:bg-[#d46515]') + '">';
+          html += isRevealed ? 'Ocultar' : '🏆 Revelar';
+          html += '</button></div>';
+
+          if (!isRevealed) {
+            html += '<div class="py-8 text-center border border-dashed border-sky-700/50 rounded-xl bg-[#001d35]/60">';
+            html += '<p class="text-sky-200/70 text-sm">Resultado oculto para suspense</p>';
+            html += '<p class="text-xs text-sky-300/50 mt-1">Clique em "Revelar" no momento do prêmio</p>';
+            html += '</div>';
+          } else if (ranking.length === 0) {
+            html += '<div class="py-8 text-center text-sky-200/60 text-sm">Nenhum voto registrado nesta categoria ainda.</div>';
+          } else {
+            html += '<div class="space-y-3 mt-2">';
+            ranking.forEach(([nome, qtd], index) => {
+              const pct = total > 0 ? Math.round((qtd / total) * 100) : 0;
+              const isWinner = index === 0 && qtd > 0;
+              html += '<div>';
+              html += '<div class="flex justify-between text-sm mb-1">';
+              html += '<span class="' + (isWinner ? 'font-bold text-[#f58c38] text-base' : 'text-sky-100') + '">' + (isWinner ? '👑 ' : '') + nome + '</span>';
+              html += '<span class="text-sky-200/80 font-mono">' + qtd + ' voto(s) (' + pct + '%)</span>';
+              html += '</div>';
+              html += '<div class="w-full bg-[#001d35] rounded-full h-2.5 overflow-hidden">';
+              html += '<div class="' + (isWinner ? 'bg-[#e87722]' : 'bg-sky-500/60') + ' h-2.5 rounded-full transition-all duration-500" style="width: ' + pct + '%"></div>';
+              html += '</div></div>';
+            });
+            html += '</div>';
+          }
+
+          html += '</div></div>';
+        }
+
+        html += '</div></section>';
+      }
+
+      container.innerHTML = html;
+    }
+  </script>
+</body>
+</html>
